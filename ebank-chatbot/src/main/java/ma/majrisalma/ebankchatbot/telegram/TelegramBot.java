@@ -19,7 +19,6 @@ import java.util.List;
 @Component
 public class TelegramBot extends TelegramLongPollingBot {
 
-    // ⚠️ Attention : Vérifie bien la clé dans ton .env ou application.properties !
     @Value("${telegram.token}")
     private String telegramBotToken;
 
