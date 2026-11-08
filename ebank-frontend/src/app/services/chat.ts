@@ -15,27 +15,52 @@ export class ChatService {
   sendMessage(message: string): Observable<any> {
     const userMsg = message.toLowerCase();
 
-    if (userMsg.includes('compte') && userMsg.match(/[a-zA-Z0-9\-]{8,}/)) {
-      const words = message.split(' ');
-      const accountId = words.find(w => w.length > 5);
+    // ---- Accounts for a specific client ----
+    if (
+      (userMsg.includes('account') || userMsg.includes('compte')) &&
+      (userMsg.includes('client') || userMsg.includes('customer') || userMsg.match(/\d+/))
+    ) {
+      const matches = userMsg.match(/\d+/);
+      const clientId = matches ? matches[0] : null;
 
-      if (accountId) {
-        return this.http.get<any>(`${this.accountsUrl}/${accountId}`).pipe(
-          map(acc => {
-            if (!acc) return { reply: `Account not found.` };
-            let text = `Here is the details for Account ID: ${acc.id}\n`;
-            text += `• Balance: ${acc.balance}\n`;
-            if (acc.customer) {
-              text += `• Customer: ${acc.customer.name || acc.customer.firstname} (Email: ${acc.customer.email})\n`;
-            }
-            return { reply: text };
-          }),
-          catchError(() => of({ reply: `Sorry, account with ID ${accountId} was not found.` }))
-        );
-      }
+      return this.http.get<any[]>(this.accountsUrl).pipe(
+        map(accounts => {
+          if (!accounts || accounts.length === 0) {
+            return { reply: 'No accounts found in the system.' };
+          }
+
+          let filteredAccounts = accounts;
+          if (clientId) {
+            filteredAccounts = accounts.filter(acc =>
+              (acc.customer && String(acc.customer.id) === String(clientId)) ||
+              (String(acc.customerId) === String(clientId))
+            );
+          }
+
+          if (filteredAccounts.length === 0) {
+            return { reply: `No bank accounts found for client #${clientId}.` };
+          }
+
+          let text = clientId
+            ? `Here are the accounts for Client #${clientId}:\n`
+            : `Here are the accounts:\n`;
+
+          filteredAccounts.forEach(acc => {
+            text += `• Account ID: ${acc.id} | Balance: ${acc.balance}\n`;
+          });
+          return { reply: text };
+        }),
+        catchError(() =>
+          of({ reply: 'Error fetching accounts for this client from the backend.' })
+        )
+      );
     }
 
-    if ((userMsg.includes('client') || userMsg.includes('customer')) && userMsg.match(/\d+/)) {
+    // ---- Specific customer by ID ----
+    if (
+      (userMsg.includes('client') || userMsg.includes('customer')) &&
+      userMsg.match(/\d+/)
+    ) {
       const matches = userMsg.match(/\d+/);
       const customerId = matches ? matches[0] : null;
 
@@ -43,46 +68,70 @@ export class ChatService {
         return this.http.get<any>(`${this.customersUrl}/${customerId}`).pipe(
           map(cust => {
             if (!cust) return { reply: `Customer not found.` };
-            let text = `Here is the details for Customer #${cust.id}:\n`;
+            let text = `Here are the details for Customer #${cust.id}:\n`;
             text += `• Name: ${cust.name || cust.firstname}\n`;
             text += `• Email: ${cust.email}\n`;
             return { reply: text };
           }),
-          catchError(() => of({ reply: `Sorry, customer with ID ${customerId} was not found.` }))
+          catchError(() =>
+            of({ reply: `Customer with ID ${customerId} was not found.` })
+          )
         );
       }
     }
 
+    // ---- List of all customers ----
     if (userMsg.includes('client') || userMsg.includes('customer')) {
       return this.http.get<any[]>(this.customersUrl).pipe(
         map(customers => {
-          if (!customers || customers.length === 0) return { reply: "No customers found." };
-          let text = "Here are all the customers:\n";
+          if (!customers || customers.length === 0) {
+            return { reply: 'No customers found in the database.' };
+          }
+          let text = 'Here are all the registered customers:\n';
           customers.forEach(c => {
             text += `• ID: ${c.id} | Name: ${c.name || c.firstname} | Email: ${c.email}\n`;
           });
           return { reply: text };
         }),
-        catchError(() => of({ reply: "Error fetching customers from backend." }))
-      );
-    }
-    if (userMsg.includes('account') || userMsg.includes('compte') || userMsg.includes('liste')) {
-      return this.http.get<any[]>(this.accountsUrl).pipe(
-        map(accounts => {
-          if (!accounts || accounts.length === 0) return { reply: "No accounts found." };
-          let text = "Here are all the bank accounts:\n";
-          accounts.forEach(acc => {
-            text += `• ID: ${acc.id} | Balance: ${acc.balance}\n`;
-          });
-          return { reply: text };
-        }),
-        catchError(() => of({ reply: "Error fetching accounts from backend." }))
+        catchError(() =>
+          of({ reply: 'Error fetching customers from the backend.' })
+        )
       );
     }
 
-    let botReply = "Hello! You can ask for:\n- 'liste des clients'\n- 'liste des comptes'\n- 'client 1'\n- 'compte [ID]'";
+    // ---- List of all accounts ----
+    if (
+      userMsg.includes('account') ||
+      userMsg.includes('compte') ||
+      userMsg.includes('liste')
+    ) {
+      return this.http.get<any[]>(this.accountsUrl).pipe(
+        map(accounts => {
+          if (!accounts || accounts.length === 0) {
+            return { reply: 'No bank accounts found in the database.' };
+          }
+          let text = 'Here are all the bank accounts:\n';
+          accounts.forEach(acc => {
+            text += `• Account ID: ${acc.id} | Balance: ${acc.balance}\n`;
+          });
+          return { reply: text };
+        }),
+        catchError(() =>
+          of({ reply: 'Error fetching accounts from the backend.' })
+        )
+      );
+    }
+
+    // ---- Default / fallback ----
+    let botReply =
+      "Hello! You can ask me for:\n" +
+      "- 'List of customers'\n" +
+      "- 'List of accounts'\n" +
+      "- 'Client 1'\n" +
+      "- 'Accounts of client 1'";
+
     if (userMsg.includes('hello') || userMsg.includes('hi')) {
-      botReply = "Hello Salma! Welcome to E-Bank Portal ";
+      botReply = 'Hello Salma! Welcome to E-Bank Portal 👋';
     }
 
     return of({ reply: botReply }).pipe(delay(300));
