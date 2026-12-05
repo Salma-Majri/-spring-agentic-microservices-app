@@ -31,4 +31,8 @@ public class CustomerService {
     public Customer saveCustomer(@McpToolParam(description = "The customer to save (name, email)") Customer customer) {
         return customerRepository.save(customer);
     }
+
+    public void deleteCustomer(Long id) {
+        customerRepository.deleteById(id);
+    }
 }

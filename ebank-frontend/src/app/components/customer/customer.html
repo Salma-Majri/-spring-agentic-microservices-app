@@ -1,0 +1,75 @@
+<div class="customer-container">
+  <h2>Customer Management</h2>
+
+  <!-- Error message alert -->
+  <div class="alert-error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- "Add New Customer" button visible by default when form is hidden -->
+  <div class="top-actions" style="margin-bottom: 20px;" *ngIf="!showForm">
+    <button class="btn-primary" (click)="openAddForm()" style="background: #4f46e5; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+      + Add New Customer
+    </button>
+  </div>
+
+  <!-- Dynamic Form (Add or Edit) - Shown only when showForm is true -->
+  <div class="form-card" *ngIf="showForm">
+    <h3>{{ isEditMode ? 'Edit Customer' : 'Add a New Customer' }}</h3>
+
+    <form [formGroup]="customerForm" (ngSubmit)="saveCustomer()">
+      <div class="form-group">
+        <label>Name:</label>
+        <input type="text" formControlName="name" placeholder="Enter full name" />
+      </div>
+
+      <div class="form-group">
+        <label>Email:</label>
+        <input type="email" formControlName="email" placeholder="Enter email address" />
+      </div>
+
+      <div class="form-actions" style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
+        <button type="submit" [disabled]="customerForm.invalid">
+          {{ isEditMode ? 'Update' : 'Save' }}
+        </button>
+
+        <!-- Cancel Button -->
+        <button type="button" class="btn-cancel" (click)="cancelEdit()" style="background: #64748b; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Loading indicator -->
+  <div *ngIf="loading" class="loading">Loading data, please wait...</div>
+
+  <!-- Registered Customers Table -->
+  <div class="table-card" *ngIf="!loading">
+    <h3>Registered Customers List</h3>
+    <table>
+      <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let c of customers">
+        <td>{{ c.id }}</td>
+        <td>{{ c.name }}</td>
+        <td>{{ c.email }}</td>
+        <td>
+          <button class="btn-edit" (click)="prepareEdit(c)" style="background: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-right: 5px;">Edit</button>
+          <button class="btn-delete" (click)="deleteCustomer(c.id)">Delete</button>
+        </td>
+      </tr>
+      <tr *ngIf="customers.length === 0">
+        <td colspan="4" class="empty">No customers found.</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
