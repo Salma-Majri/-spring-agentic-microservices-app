@@ -1,0 +1,83 @@
+<div class="account-container">
+  <h2>Bank Account Management</h2>
+
+  <div class="alert-error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="top-actions" style="margin-bottom: 20px;" *ngIf="!showForm">
+    <button class="btn-primary" (click)="openAddForm()" style="background: #4f46e5; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+      + Add New Account
+    </button>
+  </div>
+
+  <div class="form-card" *ngIf="showForm">
+    <h3>{{ isEditMode ? 'Edit Bank Account' : 'Open a New Bank Account' }}</h3>
+
+    <form [formGroup]="accountForm" (ngSubmit)="saveAccount()">
+      <div class="form-group">
+        <label>Initial Balance:</label>
+        <input type="number" formControlName="balance" placeholder="Enter balance" />
+      </div>
+
+      <div class="form-group">
+        <label>Account Type:</label>
+        <select formControlName="type">
+          <option value="CURRENT_ACCOUNT">Current Account</option>
+          <option value="SAVING_ACCOUNT">Saving Account</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Customer:</label>
+        <select formControlName="customerId">
+          <option value="" disabled>Select a customer</option>
+          <option *ngFor="let c of customers" [value]="c.id">
+            {{ c.name }} (ID: {{ c.id }})
+          </option>
+        </select>
+      </div>
+
+      <div class="form-actions" style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
+        <button type="submit" [disabled]="accountForm.invalid">
+          {{ isEditMode ? 'Update' : 'Save' }}
+        </button>
+        <button type="button" class="btn-cancel" (click)="cancelEdit()" style="background: #64748b; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div *ngIf="loading" class="loading">Loading accounts, please wait...</div>
+
+  <div class="table-card" *ngIf="!loading">
+    <h3>Registered Bank Accounts</h3>
+    <table>
+      <thead>
+      <tr>
+        <th>Account ID</th>
+        <th>Balance</th>
+        <th>Type</th>
+        <th>Customer Name</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let acc of accounts">
+        <td>{{ acc.id }}</td>
+        <td>{{ acc.balance | number:'1.2-2' }}</td>
+        <td>{{ acc.type }}</td>
+        <td>{{ acc.customerName }}</td>
+        <td>
+          <button class="btn-edit" (click)="prepareEdit(acc)" style="background: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-right: 5px;">Edit</button>
+          <button class="btn-delete" (click)="deleteAccount(acc.id)" style="background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;">Delete</button>
+        </td>
+      </tr>
+      <tr *ngIf="accounts.length === 0">
+        <td colspan="5" class="empty">No bank accounts found.</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

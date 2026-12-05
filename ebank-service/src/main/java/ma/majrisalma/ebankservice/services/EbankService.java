@@ -38,4 +38,8 @@ public class EbankService {
     public BankAccount save(@McpToolParam(description = "The bank account to save") BankAccount bankAccount){
         return accountRepository.save(bankAccount);
     }
+
+    public void deleteBankAccount(String id) {
+        accountRepository.deleteById(id);
+    }
 }

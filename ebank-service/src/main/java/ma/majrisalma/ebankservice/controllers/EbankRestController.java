@@ -29,4 +29,15 @@ public class EbankRestController {
     public BankAccount save(@RequestBody BankAccount bankAccount){
         return ebankService.save(bankAccount);
     }
+
+    @PutMapping("/accounts/{id}")
+    public BankAccount updateBankAccount(@PathVariable String id, @RequestBody BankAccount bankAccount){
+        bankAccount.setId(id);
+        return ebankService.save(bankAccount);
+    }
+
+    @DeleteMapping("/accounts/{id}")
+    public void deleteBankAccount(@PathVariable String id){
+        ebankService.deleteBankAccount(id);
+    }
 }
