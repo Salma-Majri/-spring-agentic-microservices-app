@@ -1,14 +1,15 @@
 package ma.enset.sdia.creditservice.services;
 
-
 import lombok.RequiredArgsConstructor;
 import ma.enset.sdia.creditservice.dto.CreditDashboardDTO;
 import ma.enset.sdia.creditservice.dto.CreditDecisionDTO;
 import ma.enset.sdia.creditservice.dto.CreditRequestCreateDTO;
 import ma.enset.sdia.creditservice.dto.CreditRequestResponseDTO;
 import ma.enset.sdia.creditservice.entities.CreditRequest;
-import ma.enset.sdia.creditservice.enums.CreditStatus;
 import ma.enset.sdia.creditservice.enums.CreditChannel;
+import ma.enset.sdia.creditservice.enums.CreditStatus;
+import ma.enset.sdia.creditservice.events.CreditEventDTO;
+import ma.enset.sdia.creditservice.events.CreditEventProducer;
 import ma.enset.sdia.creditservice.repositories.CreditRequestRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import java.util.UUID;
 public class CreditRequestService {
 
     private final CreditRequestRepository repository;
+    private final CreditEventProducer eventProducer;
 
     @Transactional
     public CreditRequestResponseDTO createRequest(Long customerId, CreditRequestCreateDTO dto) {
@@ -41,6 +43,20 @@ public class CreditRequestService {
                 .build();
 
         CreditRequest saved = repository.save(entity);
+
+        eventProducer.publish(CreditEventDTO.builder()
+                .eventType("CREDIT_REQUEST_CREATED")
+                .creditRequestId(saved.getId())
+                .reference(saved.getReference())
+                .customerId(saved.getCustomerId())
+                .amount(saved.getAmount())
+                .durationMonths(saved.getDurationMonths())
+                .channel(saved.getChannel())
+                .status(saved.getStatus())
+                .decisionReason(saved.getDecisionReason())
+                .occurredAt(saved.getCreatedAt())
+                .build());
+
         return toResponseDTO(saved);
     }
 
@@ -91,6 +107,20 @@ public class CreditRequestService {
         request.setDecidedAt(LocalDateTime.now());
 
         CreditRequest saved = repository.save(request);
+
+        eventProducer.publish(CreditEventDTO.builder()
+                .eventType("CREDIT_REQUEST_DECIDED")
+                .creditRequestId(saved.getId())
+                .reference(saved.getReference())
+                .customerId(saved.getCustomerId())
+                .amount(saved.getAmount())
+                .durationMonths(saved.getDurationMonths())
+                .channel(saved.getChannel())
+                .status(saved.getStatus())
+                .decisionReason(saved.getDecisionReason())
+                .occurredAt(saved.getDecidedAt())
+                .build());
+
         return toResponseDTO(saved);
     }
 
