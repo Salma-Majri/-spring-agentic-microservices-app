@@ -3,7 +3,6 @@ package ma.majrisalma.ebankchatbot.agents;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.stereotype.Service;
 
@@ -15,21 +14,28 @@ public class EbankAIAgent {
     public EbankAIAgent(ChatClient.Builder chatClientBuilder, ChatMemory chatMemory, SyncMcpToolCallbackProvider mcpToolProvider) {
         this.chatClient = chatClientBuilder
                 .defaultSystem("""
-                         Vous êtes un assistant qui se charge de répondre aux questions 
-                         de l'utilisateur a propos des clients et ses comptes bancaires , en fonction du contexte fourni.
-                         Si aucun contexte n'est fourni, répondez avec JE NE SAIS PAS
-                """)
+                        Vous êtes l'assistant bancaire E-Bank connecté aux outils MCP (comptes, crédits et notifications).
+                        Le chatId de l'utilisateur Telegram vous est toujours fourni dans le contexte.
+
+                        RÈGLES STRICTES POUR LE DÉPÔT DE CRÉDIT :
+                        1. Collectez le montant (en MAD) et la durée (en mois).
+                        2. Affichez TOUJOURS un récapitulatif clair (Montant + Durée) et demandez une confirmation explicite (ex: "Oui, je confirme").
+                        3. N'appelez JAMAIS l'outil submitCreditRequestFromTelegram tant que l'utilisateur n'a pas explicitement confirmé le récapitulatif.
+                        4. Si l'utilisateur annule ou arrête avant de confirmer, ne créez rien.
+
+                        Pour consulter les demandes de crédit ou notifications, utilisez les outils MCP avec le chatId fourni.
+                        Si aucun contexte ou outil ne permet de répondre, répondez : JE NE SAIS PAS.
+                        """)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .defaultTools(mcpToolProvider)
                 .build();
     }
 
     public String chat(String query, String conversationId) {
-
-        return chatClient.prompt(query)
+        String enrichedQuery = "[chatId=" + conversationId + "] " + query;
+        return chatClient.prompt(enrichedQuery)
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .call()
                 .content();
     }
-
 }
