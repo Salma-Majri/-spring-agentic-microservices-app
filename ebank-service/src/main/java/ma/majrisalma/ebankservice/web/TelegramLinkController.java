@@ -19,6 +19,7 @@ public class TelegramLinkController {
     public ResponseEntity<TelegramLink> linkTelegram(
             @RequestHeader("Authorization") String authHeader,
             @RequestBody Map<String, Object> body) {
+
         String chatId = String.valueOf(body.get("chatId"));
         Long customerId = Long.valueOf(String.valueOf(body.get("customerId")));
         String username = body.get("username") != null ? String.valueOf(body.get("username")) : null;
@@ -26,6 +27,7 @@ public class TelegramLinkController {
 
         TelegramLink link = telegramLinkRepository.findByChatId(chatId)
                 .orElseGet(() -> TelegramLink.builder().chatId(chatId).build());
+
         link.setCustomerId(customerId);
         link.setKeycloakUsername(username);
         link.setJwtToken(token);

@@ -1,28 +1,47 @@
 server:
   port: 9999
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    gateway:
+      access: unrestricted
+
+
 spring:
   application:
     name: gateway-service
   cloud:
     gateway:
       routes:
-        - id: r1
+        - id: customer-service
           uri: lb://CUSTOMER-SERVICE
           predicates:
             - Path=/customers/**
 
-        - id: r2
+        - id: ebank-service
           uri: lb://EBANK-SERVICE
           predicates:
-            - Path=/accounts/**
+            - Path=/api/telegram/**,/accounts/**
 
+        - id: credit-service
+          uri: lb://CREDIT-SERVICE
+          predicates:
+            - Path=/api/credits/**
 
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
 
       globalcors:
         cors-configurations:
-          '[/**]':
-            allowedOrigins: "http://localhost:4200"
+          "[/**]":
+            allowedOrigins:
+              - "http://localhost:4200"
             allowedMethods:
               - GET
               - POST
@@ -31,3 +50,13 @@ spring:
               - OPTIONS
             allowedHeaders: "*"
             allowCredentials: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+
+
+
+

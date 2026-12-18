@@ -1,0 +1,285 @@
+<div class="credit-page">
+  <!-- ===== Header ===== -->
+  <div class="page-header">
+    <div>
+      <h1>{{ isAdvisor ? 'Tableau de bord Conseiller' : 'Crédits & Liaison Telegram' }}</h1>
+      <p>{{ isAdvisor
+        ? 'Gérez les demandes de crédit des clients.'
+        : 'Déposez une demande, suivez son avancement et recevez vos notifications en temps réel.' }}</p>
+    </div>
+
+    <div class="header-right">
+      <!-- Notifications (visible pour tous) -->
+      <div class="notif-wrapper">
+        <button
+          type="button"
+          class="notif-bell-btn"
+          [class.has-unread]="unreadCount > 0"
+          (click)="notifMenuOpen = !notifMenuOpen"
+          aria-label="Notifications"
+        >
+          <span class="bell-icon">🔔</span>
+          <span *ngIf="unreadCount > 0" class="notif-badge">{{ unreadCount }}</span>
+        </button>
+
+        <div *ngIf="notifMenuOpen" class="notif-dropdown">
+          <div class="notif-dropdown-header">
+            <strong>Notifications</strong>
+            <span class="count-pill">{{ unreadCount }} non lue(s)</span>
+          </div>
+          <ul class="notif-list" *ngIf="notifications.length > 0; else noNotif">
+            <li class="notif-item" *ngFor="let n of notifications" [class.unread]="!n.read">
+              <div class="notif-body">
+                <span class="notif-dot" *ngIf="!n.read"></span>
+                <span>{{ n.message }}</span>
+              </div>
+              <div class="notif-action">
+                <span *ngIf="n.read" class="muted">Lue</span>
+                <button *ngIf="!n.read" type="button" class="btn btn-sm btn-outline" (click)="markAsRead(n.id)">
+                  Marquer comme lue
+                </button>
+              </div>
+            </li>
+          </ul>
+          <ng-template #noNotif>
+            <p class="empty-state">Aucune notification.</p>
+          </ng-template>
+        </div>
+      </div>
+      <div class="user-info">
+        <span class="user-icon">👤</span>
+        <span class="username">{{ keycloakUsername }}</span>
+      </div>
+
+      <span class="role-badge" [class.advisor]="isAdvisor">
+        {{ isAdvisor ? 'Espace Conseiller' : 'Espace Client' }}
+      </span>
+
+      <button type="button" class="btn btn-danger btn-sm" (click)="onLogout()">
+        Déconnexion
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- ===== SECTION CLIENT (cachée si conseiller) ===== -->
+  <!-- ============================================================ -->
+  <ng-container *ngIf="!isAdvisor">
+    <!-- Grid top: Telegram + Nouvelle Demande -->
+    <div class="top-grid">
+      <!-- 1. Liaison Telegram -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Liaison Telegram</h2>
+          <span class="tag">MCP Bot</span>
+        </div>
+        <p class="card-desc">Associez votre Chat ID Telegram pour déposer et suivre vos crédits depuis EbankBot.</p>
+
+        <div class="form-stack">
+          <div class="form-group">
+            <label for="chatId">Telegram Chat ID</label>
+            <input id="chatId" type="text" [(ngModel)]="telegramChatId" placeholder="Ex: 123456789" />
+          </div>
+          <div class="form-group">
+            <label for="customerId">Customer ID</label>
+            <input id="customerId" type="number" [(ngModel)]="customerId" placeholder="Ex: 1" />
+          </div>
+          <button type="button" class="btn btn-dark" (click)="linkTelegramAccount()">
+            Lier mon compte Telegram
+          </button>
+        </div>
+        <p *ngIf="linkMessage" class="alert alert-info">{{ linkMessage }}</p>
+      </section>
+
+      <!-- 2. Nouvelle Demande de Crédit -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Nouvelle Demande de Crédit</h2>
+          <span class="tag tag-indigo">En ligne</span>
+        </div>
+        <p class="card-desc">Simulez le montant et la durée puis confirmez pour obtenir votre référence unique.</p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="amount">Montant (MAD)</label>
+            <input id="amount" type="number" [(ngModel)]="amount" min="1" placeholder="15000" />
+          </div>
+          <div class="form-group">
+            <label for="duration">Durée (mois)</label>
+            <input id="duration" type="number" [(ngModel)]="durationMonths" min="1" placeholder="12" />
+          </div>
+        </div>
+
+        <button *ngIf="!pendingConfirmation" type="button" class="btn btn-primary" (click)="prepareConfirmation()">
+          Continuer vers la confirmation
+        </button>
+
+        <div *ngIf="pendingConfirmation" class="confirm-box">
+          <p class="confirm-title">Récapitulatif de votre demande</p>
+          <div class="confirm-details">
+            <span>Montant : <strong>{{ amount | number }} MAD</strong></span>
+            <span>Durée : <strong>{{ durationMonths }} mois</strong></span>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-success" (click)="confirmAndSubmitCredit()">
+              Confirmer la demande
+            </button>
+            <button type="button" class="btn btn-outline" (click)="cancelConfirmation()">
+              Annuler
+            </button>
+          </div>
+        </div>
+
+        <p *ngIf="createdReference" class="alert alert-success">
+          Demande enregistrée ! Référence : <strong>{{ createdReference }}</strong> (Statut : En attente)
+        </p>
+        <p *ngIf="submitError" class="alert alert-error">{{ submitError }}</p>
+      </section>
+    </div>
+
+    <!-- 3. Mes Demandes de Crédit -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Mes Demandes de Crédit</h2>
+        <span class="count-pill">{{ myCredits.length }}</span>
+      </div>
+
+      <div class="table-wrap" *ngIf="myCredits.length > 0; else noMyCredits">
+        <table>
+          <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Montant</th>
+            <th>Durée</th>
+            <th>Statut</th>
+            <th>Motif</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let c of myCredits">
+            <td class="mono">{{ c.reference }}</td>
+            <td><strong>{{ c.amount | number }} MAD</strong></td>
+            <td>{{ c.durationMonths }} mois</td>
+            <td>
+                <span class="status-badge"
+                      [class.status-pending]="c.status === 'EN_ATTENTE'"
+                      [class.status-accepted]="c.status === 'ACCEPTEE'"
+                      [class.status-refused]="c.status === 'REFUSEE'">
+                  {{ c.status === 'EN_ATTENTE' ? 'En attente' : (c.status === 'ACCEPTEE' ? 'Acceptée' : 'Refusée') }}
+                </span>
+            </td>
+            <td class="muted">{{ c.decisionReason || '-' }}</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noMyCredits>
+        <p class="empty-state">Aucune demande de crédit pour le moment.</p>
+      </ng-template>
+    </section>
+  </ng-container>
+
+  <!-- ============================================================ -->
+  <!-- ===== SECTION CONSEILLER (visible UNIQUEMENT si conseiller) ===== -->
+  <!-- ============================================================ -->
+  <section *ngIf="isAdvisor" class="card advisor-card">
+    <div class="card-header">
+      <h2>Tableau de bord Conseiller</h2>
+      <div class="filter-bar">
+        <input type="date" [(ngModel)]="dateDebut" />
+        <span class="muted">à</span>
+        <input type="date" [(ngModel)]="dateFin" />
+        <button type="button" class="btn btn-dark btn-sm" (click)="loadAllCredits()">
+          Filtrer
+        </button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-box kpi-pending">
+        <span class="kpi-label">En attente</span>
+        <span class="kpi-value">{{ countEnAttente }}</span>
+      </div>
+      <div class="kpi-box kpi-accepted">
+        <span class="kpi-label">Acceptées</span>
+        <span class="kpi-value">{{ countAcceptees }}</span>
+      </div>
+      <div class="kpi-box kpi-refused">
+        <span class="kpi-label">Refusées</span>
+        <span class="kpi-value">{{ countRefusees }}</span>
+      </div>
+      <div class="kpi-box kpi-avg">
+        <span class="kpi-label">Délai moyen</span>
+        <span class="kpi-value">{{ delaiMoyenHeures }}</span>
+      </div>
+    </div>
+
+    <!-- Tableau des crédits -->
+    <div class="table-wrap" *ngIf="allCredits.length > 0; else noAllCredits">
+      <table>
+        <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Client</th>
+          <th>Montant</th>
+          <th>Durée</th>
+          <th>Statut</th>
+          <th>Motif</th>
+          <th>Décision</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let c of allCredits">
+          <td class="mono">{{ c.reference }}</td>
+          <td>#{{ c.customerId }}</td>
+          <td><strong>{{ c.amount | number }} MAD</strong></td>
+          <td>{{ c.durationMonths }} mois</td>
+          <td>
+              <span class="status-badge"
+                    [class.status-pending]="c.status === 'EN_ATTENTE'"
+                    [class.status-accepted]="c.status === 'ACCEPTEE'"
+                    [class.status-refused]="c.status === 'REFUSEE'">
+                {{ c.status === 'EN_ATTENTE' ? 'En attente' : (c.status === 'ACCEPTEE' ? 'Acceptée' : 'Refusée') }}
+              </span>
+          </td>
+          <td>
+            <!--  Input motif : visible seulement si EN_ATTENTE -->
+            <input *ngIf="c.status === 'EN_ATTENTE'"
+                   class="motif-input"
+                   type="text"
+                   [(ngModel)]="motifs[c.reference]"
+                   placeholder="Motif (si refus)..." />
+
+            <!--  Affiche le motif si décision déjà prise -->
+            <span *ngIf="c.status !== 'EN_ATTENTE'" class="muted">
+                {{ c.decisionReason || '-' }}
+              </span>
+          </td>
+          <td>
+            <!--  Boutons : visibles SEULEMENT si EN_ATTENTE -->
+            <div class="btn-group" *ngIf="c.status === 'EN_ATTENTE'; else decided">
+              <button type="button" class="btn btn-sm btn-success"
+                      (click)="decide(c.reference, 'ACCEPTEE')">
+                Accepter
+              </button>
+              <button type="button" class="btn btn-sm btn-danger"
+                      (click)="decide(c.reference, 'REFUSEE')">
+                Refuser
+              </button>
+            </div>
+
+            <!--  Badge "Décision prise" si déjà traité -->
+            <ng-template #decided>
+              <span class="badge badge-muted">✓ Décision prise</span>
+            </ng-template>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noAllCredits>
+      <p class="empty-state">Aucune demande de crédit à traiter.</p>
+    </ng-template>
+  </section>
+</div>

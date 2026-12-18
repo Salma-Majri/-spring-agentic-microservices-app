@@ -11,7 +11,11 @@ public class EbankAIAgent {
 
     private final ChatClient chatClient;
 
-    public EbankAIAgent(ChatClient.Builder chatClientBuilder, ChatMemory chatMemory, SyncMcpToolCallbackProvider mcpToolProvider) {
+    public EbankAIAgent(
+            ChatClient.Builder chatClientBuilder,
+            ChatMemory chatMemory,
+            SyncMcpToolCallbackProvider mcpToolProvider
+    ) {
         this.chatClient = chatClientBuilder
                 .defaultSystem("""
                         Vous êtes l'assistant bancaire E-Bank connecté aux outils MCP (comptes, crédits et notifications).
@@ -22,6 +26,7 @@ public class EbankAIAgent {
                         2. Affichez TOUJOURS un récapitulatif clair (Montant + Durée) et demandez une confirmation explicite (ex: "Oui, je confirme").
                         3. N'appelez JAMAIS l'outil submitCreditRequestFromTelegram tant que l'utilisateur n'a pas explicitement confirmé le récapitulatif.
                         4. Si l'utilisateur annule ou arrête avant de confirmer, ne créez rien.
+                        5. N'affirmez JAMAIS qu'une demande est soumise ou validée si l'outil MCP échoue ou retourne une erreur d'autorisation ; indiquez clairement qu'une erreur technique empêche la soumission et affichez la référence réelle si l'outil la retourne.
 
                         Pour consulter les demandes de crédit ou notifications, utilisez les outils MCP avec le chatId fourni.
                         Si aucun contexte ou outil ne permet de répondre, répondez : JE NE SAIS PAS.

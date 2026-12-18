@@ -91,6 +91,21 @@ public class CreditRequestService {
 
     @Transactional
     public CreditRequestResponseDTO decide(Long id, CreditDecisionDTO dto) {
+        CreditRequest request = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
+
+        return applyDecision(request, dto);
+    }
+
+    @Transactional
+    public CreditRequestResponseDTO decideByReference(String reference, CreditDecisionDTO dto) {
+        CreditRequest request = repository.findByReference(reference)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
+
+        return applyDecision(request, dto);
+    }
+
+    private CreditRequestResponseDTO applyDecision(CreditRequest request, CreditDecisionDTO dto) {
         if (dto.getDecision() == CreditStatus.EN_ATTENTE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La décision doit être ACCEPTEE ou REFUSEE");
         }
@@ -98,9 +113,6 @@ public class CreditRequestService {
         if (dto.getDecision() == CreditStatus.REFUSEE && (dto.getReason() == null || dto.getReason().isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le motif est obligatoire en cas de refus");
         }
-
-        CreditRequest request = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
 
         request.setStatus(dto.getDecision());
         request.setDecisionReason(dto.getReason());

@@ -13,8 +13,8 @@ import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
       </div>
       <div class="nav-links">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">Chatbot</a>
-        <a routerLink="/customers" routerLinkActive="active" class="nav-link">Customers</a>
-        <a routerLink="/accounts" routerLinkActive="active" class="nav-link">Accounts</a>
+
+        <a routerLink="/credits" routerLinkActive="active" class="nav-link">Credits</a>
       </div>
     </nav>
 

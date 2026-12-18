@@ -1,4 +1,5 @@
 package ma.enset.sdia.creditservice.controllers;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import ma.enset.sdia.creditservice.dto.*;
@@ -35,7 +36,7 @@ public class CreditRequestController {
     }
 
     @GetMapping("/my")
-    @PreAuthorize("hasRole('CLIENT')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER')")
     public List<CreditRequestResponseDTO> getMyCreditRequests(@AuthenticationPrincipal Jwt jwt) {
         Long customerId = jwtCustomerExtractor.extractCustomerId(jwt);
         return service.getMyRequests(customerId);
@@ -63,12 +64,12 @@ public class CreditRequestController {
         return service.getAllRequests(start, end);
     }
 
-    @PutMapping("/{id}/decision")
+    @PutMapping("/{reference}/decision")
     @PreAuthorize("hasRole('CONSEILLER')")
     public CreditRequestResponseDTO decideCreditRequest(
-            @PathVariable Long id,
+            @PathVariable String reference,
             @Valid @RequestBody CreditDecisionDTO dto) {
-        return service.decide(id, dto);
+        return service.decideByReference(reference, dto);
     }
 
     @GetMapping("/dashboard")

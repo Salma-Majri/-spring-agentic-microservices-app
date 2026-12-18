@@ -3,12 +3,13 @@ package ma.majrisalma.notificationservice.web;
 import lombok.RequiredArgsConstructor;
 import ma.majrisalma.notificationservice.entities.Notification;
 import ma.majrisalma.notificationservice.services.NotificationService;
-import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -17,29 +18,36 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
-    private Long extractCustomerId(Jwt jwt) {
-        Object claim = jwt.getClaim("customerId");
-        if (claim instanceof Number num) {
-            return num.longValue();
-        }
-        if (claim instanceof String str) {
-            return Long.parseLong(str);
-        }
-        String username = jwt.getClaimAsString("preferred_username");
-        if ("client1".equalsIgnoreCase(username)) return 1L;
-        if ("client2".equalsIgnoreCase(username)) return 2L;
-        throw new IllegalStateException("Impossible de déterminer customerId depuis le JWT");
-    }
-
     @GetMapping("/my")
-    @PreAuthorize("hasRole('CLIENT')")
-    public List<Notification> getMyNotifications(@AuthenticationPrincipal Jwt jwt) {
-        return notificationService.getCustomerNotifications(extractCustomerId(jwt));
+    public ResponseEntity<?> getMyNotifications(@AuthenticationPrincipal Jwt jwt) {
+        try {
+            // Extraire customerId du JWT (claim personnalisé)
+            Long customerId = jwt.getClaim("customerId");
+
+            if (customerId == null) {
+                // Fallback : essayer preferred_username ou sub
+                String username = jwt.getClaimAsString("preferred_username");
+                return ResponseEntity.badRequest().body(Map.of(
+                        "error", "customerId claim manquant dans le JWT",
+                        "username", username
+                ));
+            }
+
+            List<Notification> notifications = notificationService.getCustomerNotifications(customerId);
+            return ResponseEntity.ok(notifications);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "error", e.getMessage()
+            ));
+        }
     }
 
     @PutMapping("/{id}/read")
-    @PreAuthorize("hasRole('CLIENT')")
-    public Notification markAsRead(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        return notificationService.markAsRead(id, extractCustomerId(jwt));
+    public ResponseEntity<Notification> markAsRead(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long customerId = jwt.getClaim("customerId");
+        Notification notification = notificationService.markAsRead(id, customerId);
+        return ResponseEntity.ok(notification);
     }
 }
